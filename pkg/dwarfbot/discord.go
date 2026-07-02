@@ -89,6 +89,33 @@ func (d *DiscordBot) Stop() error {
 	return nil
 }
 
+// parseDiscordMessage extracts a command and arguments from a Discord message.
+// It supports both @mention (<@botUserID> command args) and bang-prefix
+// (!dwarfbot command args) formats. Returns ok=false if the message is not
+// a valid bot command.
+func parseDiscordMessage(content string, botUserID string) (cmd string, arguments []string, ok bool) {
+	mentionPrefix := "<@" + botUserID + ">"
+	if strings.HasPrefix(content, mentionPrefix) {
+		rest := strings.TrimSpace(content[len(mentionPrefix):])
+		parts := strings.Fields(rest)
+		if len(parts) == 0 {
+			return "", nil, false
+		}
+		return strings.ToLower(parts[0]), parts[1:], true
+	}
+
+	cmdMatches := cmdRegex.FindStringSubmatch(content)
+	if cmdMatches == nil {
+		return "", nil, false
+	}
+
+	botId := strings.ToLower(cmdMatches[1])
+	if !contains(aliases, botId) {
+		return "", nil, false
+	}
+	return strings.ToLower(cmdMatches[2]), strings.Fields(cmdMatches[3]), true
+}
+
 // messageHandler processes incoming Discord messages.
 func (d *DiscordBot) messageHandler(s *discordgo.Session, m *discordgo.MessageCreate) {
 	// Ignore messages from the bot itself
@@ -101,17 +128,8 @@ func (d *DiscordBot) messageHandler(s *discordgo.Session, m *discordgo.MessageCr
 		return
 	}
 
-	// Parse command using the same regex as Twitch
-	cmdMatches := cmdRegex.FindStringSubmatch(m.Content)
-	if cmdMatches == nil {
-		return
-	}
-
-	botId, cmd := strings.ToLower(cmdMatches[1]), strings.ToLower(cmdMatches[2])
-	arguments := strings.Fields(cmdMatches[3])
-
-	// Ignore if not directed at this bot
-	if !contains(aliases, botId) {
+	cmd, arguments, ok := parseDiscordMessage(m.Content, s.State.User.ID)
+	if !ok {
 		return
 	}
 

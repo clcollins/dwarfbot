@@ -524,6 +524,140 @@ func TestDiscordBot_BotChannels_Multiple(t *testing.T) {
 	}
 }
 
+// --- help command via mockPlatform ---
+
+func TestMockPlatform_ParseCommand_Help(t *testing.T) {
+	mock := newMockPlatform("testbot", []string{"ch1"})
+	_ = parseCommand(mock, "ch1", "user1", "help", []string{})
+
+	if len(mock.messages) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(mock.messages))
+	}
+	msg := mock.messages[0].msg
+	if !strings.Contains(msg, "ping") {
+		t.Errorf("expected help to list ping command, got %q", msg)
+	}
+	if !strings.Contains(msg, "channels") {
+		t.Errorf("expected help to list channels command, got %q", msg)
+	}
+	if !strings.Contains(msg, "help") {
+		t.Errorf("expected help to list help command, got %q", msg)
+	}
+	if !strings.Contains(msg, "shutdown") {
+		t.Errorf("expected help to list shutdown command, got %q", msg)
+	}
+	if !strings.Contains(msg, "mqtt") {
+		t.Errorf("expected help to list mqtt command, got %q", msg)
+	}
+}
+
+// --- parseDiscordMessage tests ---
+
+func TestParseDiscordMessage(t *testing.T) {
+	botUserID := "123456789"
+
+	tests := []struct {
+		name     string
+		content  string
+		wantCmd  string
+		wantArgs []string
+		wantOk   bool
+	}{
+		{
+			name:     "mention with command",
+			content:  "<@123456789> ping",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "mention with command and args",
+			content:  "<@123456789> mqtt on",
+			wantCmd:  "mqtt",
+			wantArgs: []string{"on"},
+			wantOk:   true,
+		},
+		{
+			name:    "mention with no command",
+			content: "<@123456789>",
+			wantOk:  false,
+		},
+		{
+			name:     "mention with extra whitespace",
+			content:  "<@123456789>   help  ",
+			wantCmd:  "help",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:    "wrong user ID",
+			content: "<@999999999> ping",
+			wantOk:  false,
+		},
+		{
+			name:     "mention with uppercase command",
+			content:  "<@123456789> PING",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "bang prefix dwarfbot",
+			content:  "!dwarfbot ping",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "bang prefix hammerdwarfbot",
+			content:  "!hammerdwarfbot channels",
+			wantCmd:  "channels",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:    "bang prefix wrong bot",
+			content: "!otherbot ping",
+			wantOk:  false,
+		},
+		{
+			name:    "plain text",
+			content: "hello world",
+			wantOk:  false,
+		},
+		{
+			name:    "empty string",
+			content: "",
+			wantOk:  false,
+		},
+		{
+			name:     "mention with multiple args",
+			content:  "<@123456789> mqtt on verbose",
+			wantCmd:  "mqtt",
+			wantArgs: []string{"on", "verbose"},
+			wantOk:   true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd, args, ok := parseDiscordMessage(tc.content, botUserID)
+			if ok != tc.wantOk {
+				t.Fatalf("ok: got %v, want %v", ok, tc.wantOk)
+			}
+			if !ok {
+				return
+			}
+			if cmd != tc.wantCmd {
+				t.Errorf("cmd: got %q, want %q", cmd, tc.wantCmd)
+			}
+			if len(args) != len(tc.wantArgs) {
+				t.Errorf("args: got %v, want %v", args, tc.wantArgs)
+			}
+		})
+	}
+}
+
 // --- parseCommand coverage for admin non-shutdown ---
 
 func TestMockPlatform_AdminUnknownCommand(t *testing.T) {

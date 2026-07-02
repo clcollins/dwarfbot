@@ -99,6 +99,8 @@ func parseCommand(platform ChatPlatform, channelName string, userName string, cm
 		return ping(platform, channelName, arguments)
 	case "channels":
 		return channels(platform, channelName, arguments)
+	case "help":
+		return help(platform, channelName)
 	}
 
 	return nil
@@ -147,6 +149,7 @@ var knownCommands = map[string]bool{
 	"channels": true,
 	"shutdown": true,
 	"mqtt":     true,
+	"help":     true,
 }
 
 func normalizeCommandLabel(cmd string) string {
@@ -154,6 +157,16 @@ func normalizeCommandLabel(cmd string) string {
 		return cmd
 	}
 	return "unknown"
+}
+
+func help(platform ChatPlatform, channelName string) error {
+	msg := "Available commands:\n" +
+		"  ping — responds with a pong\n" +
+		"  channels — lists channels the bot is in\n" +
+		"  help — show this message\n" +
+		"  mqtt on|off|status — control MQTT bridge (admin)\n" +
+		"  shutdown — shut down the bot (admin)"
+	return platform.SendMessage(channelName, msg)
 }
 
 func channels(platform ChatPlatform, channelName string, arguments []string) error {

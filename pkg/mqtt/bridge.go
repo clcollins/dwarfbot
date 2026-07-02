@@ -129,6 +129,7 @@ func (b *Bridge) connect() error {
 		return fmt.Errorf("MQTT subscribe: %w", err)
 	}
 	log.Printf("MQTT bridge connected to %s", b.config.Broker)
+	b.notifyDiscord(fmt.Sprintf("MQTT bridge connected to %s", b.config.Broker))
 	return nil
 }
 

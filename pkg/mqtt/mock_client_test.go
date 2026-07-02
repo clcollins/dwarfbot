@@ -136,6 +136,12 @@ func (c *messageCollector) postErr(channelID, msg string) error {
 	return fmt.Errorf("post failed")
 }
 
+func (c *messageCollector) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.messages = nil
+}
+
 func (c *messageCollector) getMessages() []struct{ channel, msg string } {
 	c.mu.Lock()
 	defer c.mu.Unlock()

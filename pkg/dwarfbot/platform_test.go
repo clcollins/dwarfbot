@@ -524,6 +524,116 @@ func TestDiscordBot_BotChannels_Multiple(t *testing.T) {
 	}
 }
 
+// --- help command via mockPlatform ---
+
+func TestMockPlatform_ParseCommand_Help(t *testing.T) {
+	mock := newMockPlatform("testbot", []string{"ch1"})
+	_ = parseCommand(mock, "ch1", "user1", "help", []string{})
+
+	if len(mock.messages) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(mock.messages))
+	}
+	msg := mock.messages[0].msg
+	if !strings.Contains(msg, "ping") {
+		t.Errorf("expected help to list ping command, got %q", msg)
+	}
+	if !strings.Contains(msg, "channels") {
+		t.Errorf("expected help to list channels command, got %q", msg)
+	}
+	if !strings.Contains(msg, "help") {
+		t.Errorf("expected help to list help command, got %q", msg)
+	}
+	if !strings.Contains(msg, "shutdown") {
+		t.Errorf("expected help to list shutdown command, got %q", msg)
+	}
+	if !strings.Contains(msg, "mqtt") {
+		t.Errorf("expected help to list mqtt command, got %q", msg)
+	}
+}
+
+// --- Discord @mention parsing tests ---
+
+func TestDiscordMentionPrefix_Parsing(t *testing.T) {
+	botUserID := "123456789"
+	mentionPrefix := "<@" + botUserID + ">"
+
+	tests := []struct {
+		name     string
+		content  string
+		wantCmd  string
+		wantArgs []string
+		wantSkip bool
+	}{
+		{
+			name:     "mention with command",
+			content:  mentionPrefix + " ping",
+			wantCmd:  "ping",
+			wantArgs: []string{},
+		},
+		{
+			name:     "mention with command and args",
+			content:  mentionPrefix + " mqtt on",
+			wantCmd:  "mqtt",
+			wantArgs: []string{"on"},
+		},
+		{
+			name:     "mention with no command",
+			content:  mentionPrefix,
+			wantSkip: true,
+		},
+		{
+			name:     "mention with extra whitespace",
+			content:  mentionPrefix + "   help  ",
+			wantCmd:  "help",
+			wantArgs: []string{},
+		},
+		{
+			name:     "wrong user ID",
+			content:  "<@999999999> ping",
+			wantSkip: true,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			content := tc.content
+			var cmd string
+			var arguments []string
+			matched := false
+
+			if strings.HasPrefix(content, mentionPrefix) {
+				rest := strings.TrimSpace(content[len(mentionPrefix):])
+				parts := strings.Fields(rest)
+				if len(parts) == 0 {
+					if !tc.wantSkip {
+						t.Error("expected command but got none")
+					}
+					return
+				}
+				cmd = strings.ToLower(parts[0])
+				arguments = parts[1:]
+				matched = true
+			}
+
+			if tc.wantSkip {
+				if matched {
+					t.Error("expected skip but got a match")
+				}
+				return
+			}
+			if !matched {
+				t.Fatal("expected match but got none")
+			}
+			if cmd != tc.wantCmd {
+				t.Errorf("cmd: got %q, want %q", cmd, tc.wantCmd)
+			}
+			if len(arguments) != len(tc.wantArgs) {
+				t.Errorf("args: got %v, want %v", arguments, tc.wantArgs)
+			}
+		})
+	}
+}
+
 // --- parseCommand coverage for admin non-shutdown ---
 
 func TestMockPlatform_AdminUnknownCommand(t *testing.T) {

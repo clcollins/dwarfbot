@@ -101,18 +101,34 @@ func (d *DiscordBot) messageHandler(s *discordgo.Session, m *discordgo.MessageCr
 		return
 	}
 
-	// Parse command using the same regex as Twitch
-	cmdMatches := cmdRegex.FindStringSubmatch(m.Content)
-	if cmdMatches == nil {
-		return
-	}
+	var cmd string
+	var arguments []string
 
-	botId, cmd := strings.ToLower(cmdMatches[1]), strings.ToLower(cmdMatches[2])
-	arguments := strings.Fields(cmdMatches[3])
+	// Check for @mention: <@BOT_USER_ID> command [args...]
+	mentionPrefix := "<@" + s.State.User.ID + ">"
+	if strings.HasPrefix(m.Content, mentionPrefix) {
+		rest := strings.TrimSpace(m.Content[len(mentionPrefix):])
+		parts := strings.Fields(rest)
+		if len(parts) == 0 {
+			return
+		}
+		cmd = strings.ToLower(parts[0])
+		arguments = parts[1:]
+	} else {
+		// Parse command using the same regex as Twitch
+		cmdMatches := cmdRegex.FindStringSubmatch(m.Content)
+		if cmdMatches == nil {
+			return
+		}
 
-	// Ignore if not directed at this bot
-	if !contains(aliases, botId) {
-		return
+		botId := strings.ToLower(cmdMatches[1])
+		cmd = strings.ToLower(cmdMatches[2])
+		arguments = strings.Fields(cmdMatches[3])
+
+		// Ignore if not directed at this bot
+		if !contains(aliases, botId) {
+			return
+		}
 	}
 
 	log.Printf("Discord: %s #%s: %s", m.Author.Username, m.ChannelID, m.Content)

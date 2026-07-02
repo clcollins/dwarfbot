@@ -581,6 +581,45 @@ func TestRegisterMQTTHandler_GetMQTTHandler(t *testing.T) {
 	}
 }
 
+// --- help Tests ---
+
+func TestHelp(t *testing.T) {
+	mock := newMockPlatform("testbot", []string{"ch1"})
+	err := help(mock, "ch1")
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if len(mock.messages) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(mock.messages))
+	}
+	msg := mock.messages[0].msg
+	for _, want := range []string{"ping", "channels", "help", "mqtt", "shutdown", "(admin)"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("expected help message to contain %q, got %q", want, msg)
+		}
+	}
+}
+
+func TestParseCommand_Help(t *testing.T) {
+	mock := newMockPlatform("testbot", []string{"ch1"})
+	err := parseCommand(mock, "ch1", "someuser", "help", []string{})
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if len(mock.messages) != 1 {
+		t.Fatalf("expected 1 message, got %d", len(mock.messages))
+	}
+	if !strings.Contains(mock.messages[0].msg, "Available commands") {
+		t.Errorf("expected help output, got %q", mock.messages[0].msg)
+	}
+}
+
+func TestNormalizeCommandLabel_Help(t *testing.T) {
+	if got := normalizeCommandLabel("help"); got != "help" {
+		t.Errorf("expected 'help', got %q", got)
+	}
+}
+
 func TestNormalizeCommandLabel_MQTT(t *testing.T) {
 	if got := normalizeCommandLabel("mqtt"); got != "mqtt" {
 		t.Errorf("expected 'mqtt', got %q", got)

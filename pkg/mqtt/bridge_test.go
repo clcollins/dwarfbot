@@ -595,6 +595,14 @@ func TestBridge_Start_ConnectsAndSubscribes(t *testing.T) {
 	if !status.Enabled {
 		t.Error("expected enabled=true in status")
 	}
+
+	msgs := collector.getMessages()
+	if len(msgs) != 1 {
+		t.Fatalf("expected 1 Discord notification on connect, got %d", len(msgs))
+	}
+	if !strings.Contains(msgs[0].msg, "connected to") {
+		t.Errorf("expected connection notification, got %q", msgs[0].msg)
+	}
 }
 
 func TestBridge_Start_ConnectFailure_NotifiesDiscord(t *testing.T) {
@@ -742,6 +750,7 @@ func TestBridge_Flush_PostsToDiscord(t *testing.T) {
 
 	_ = b.Start()
 	defer b.Stop()
+	collector.clear()
 
 	b.buffer.Add("home/temp", "22.5", time.Now())
 	b.buffer.Add("home/humid", "55", time.Now())
@@ -770,6 +779,7 @@ func TestBridge_Flush_WhenDisabled_NoOp(t *testing.T) {
 
 	_ = b.Start()
 	defer b.Stop()
+	collector.clear()
 
 	b.Disable()
 	b.buffer.Add("home/temp", "22.5", time.Now())
@@ -789,6 +799,7 @@ func TestBridge_Flush_EmptyBuffer_NoOp(t *testing.T) {
 
 	_ = b.Start()
 	defer b.Stop()
+	collector.clear()
 
 	b.flush()
 

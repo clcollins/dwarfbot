@@ -551,84 +551,108 @@ func TestMockPlatform_ParseCommand_Help(t *testing.T) {
 	}
 }
 
-// --- Discord @mention parsing tests ---
+// --- parseDiscordMessage tests ---
 
-func TestDiscordMentionPrefix_Parsing(t *testing.T) {
+func TestParseDiscordMessage(t *testing.T) {
 	botUserID := "123456789"
-	mentionPrefix := "<@" + botUserID + ">"
 
 	tests := []struct {
 		name     string
 		content  string
 		wantCmd  string
 		wantArgs []string
-		wantSkip bool
+		wantOk   bool
 	}{
 		{
 			name:     "mention with command",
-			content:  mentionPrefix + " ping",
+			content:  "<@123456789> ping",
 			wantCmd:  "ping",
-			wantArgs: []string{},
+			wantArgs: nil,
+			wantOk:   true,
 		},
 		{
 			name:     "mention with command and args",
-			content:  mentionPrefix + " mqtt on",
+			content:  "<@123456789> mqtt on",
 			wantCmd:  "mqtt",
 			wantArgs: []string{"on"},
+			wantOk:   true,
 		},
 		{
-			name:     "mention with no command",
-			content:  mentionPrefix,
-			wantSkip: true,
+			name:    "mention with no command",
+			content: "<@123456789>",
+			wantOk:  false,
 		},
 		{
 			name:     "mention with extra whitespace",
-			content:  mentionPrefix + "   help  ",
+			content:  "<@123456789>   help  ",
 			wantCmd:  "help",
-			wantArgs: []string{},
+			wantArgs: nil,
+			wantOk:   true,
 		},
 		{
-			name:     "wrong user ID",
-			content:  "<@999999999> ping",
-			wantSkip: true,
+			name:    "wrong user ID",
+			content: "<@999999999> ping",
+			wantOk:  false,
+		},
+		{
+			name:     "mention with uppercase command",
+			content:  "<@123456789> PING",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "bang prefix dwarfbot",
+			content:  "!dwarfbot ping",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "bang prefix hammerdwarfbot",
+			content:  "!hammerdwarfbot channels",
+			wantCmd:  "channels",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:    "bang prefix wrong bot",
+			content: "!otherbot ping",
+			wantOk:  false,
+		},
+		{
+			name:    "plain text",
+			content: "hello world",
+			wantOk:  false,
+		},
+		{
+			name:    "empty string",
+			content: "",
+			wantOk:  false,
+		},
+		{
+			name:     "mention with multiple args",
+			content:  "<@123456789> mqtt on verbose",
+			wantCmd:  "mqtt",
+			wantArgs: []string{"on", "verbose"},
+			wantOk:   true,
 		},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			content := tc.content
-			var cmd string
-			var arguments []string
-			matched := false
-
-			if strings.HasPrefix(content, mentionPrefix) {
-				rest := strings.TrimSpace(content[len(mentionPrefix):])
-				parts := strings.Fields(rest)
-				if len(parts) == 0 {
-					if !tc.wantSkip {
-						t.Error("expected command but got none")
-					}
-					return
-				}
-				cmd = strings.ToLower(parts[0])
-				arguments = parts[1:]
-				matched = true
+			cmd, args, ok := parseDiscordMessage(tc.content, botUserID)
+			if ok != tc.wantOk {
+				t.Fatalf("ok: got %v, want %v", ok, tc.wantOk)
 			}
-
-			if tc.wantSkip {
-				if matched {
-					t.Error("expected skip but got a match")
-				}
+			if !ok {
 				return
-			}
-			if !matched {
-				t.Fatal("expected match but got none")
 			}
 			if cmd != tc.wantCmd {
 				t.Errorf("cmd: got %q, want %q", cmd, tc.wantCmd)
 			}
-			if len(arguments) != len(tc.wantArgs) {
-				t.Errorf("args: got %v, want %v", arguments, tc.wantArgs)
+			if len(args) != len(tc.wantArgs) {
+				t.Errorf("args: got %v, want %v", args, tc.wantArgs)
 			}
 		})
 	}

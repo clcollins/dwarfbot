@@ -82,6 +82,12 @@ var rootCmd = &cobra.Command{
 			log.Fatal("At least one platform must be configured. Twitch: provide --twitch-token and --twitch-channels (or DWARFBOT_TWITCH_TOKEN and DWARFBOT_TWITCH_CHANNELS). Discord: provide --discord-token and --discord-channels (or DWARFBOT_DISCORD_TOKEN and DWARFBOT_DISCORD_CHANNELS).")
 		}
 
+		// Startup message config
+		discordStartupChannels := getStringSlice("discord_startup_channels")
+		if len(discordStartupChannels) == 0 {
+			discordStartupChannels = discordChannels
+		}
+
 		// MQTT config
 		mqttDiscordChannels := getStringSlice("mqtt_discord_channels")
 		if len(mqttDiscordChannels) == 0 {
@@ -154,6 +160,7 @@ var rootCmd = &cobra.Command{
 					}
 				}()
 				log.Println("Discord bot is running")
+				discordBot.SendStartupMessage(discordStartupChannels)
 			}
 		}
 
@@ -316,6 +323,9 @@ func init() {
 
 	rootCmd.PersistentFlags().String("discord-admin-role", "dwarfbot-admin", "Discord role name for admin commands")
 	cobra.CheckErr(viper.BindPFlag("discord_admin_role", rootCmd.PersistentFlags().Lookup("discord-admin-role")))
+
+	rootCmd.PersistentFlags().StringSlice("discord-startup-channels", []string{}, "Discord channel IDs for startup message (defaults to discord-channels if empty)")
+	cobra.CheckErr(viper.BindPFlag("discord_startup_channels", rootCmd.PersistentFlags().Lookup("discord-startup-channels")))
 
 	// Metrics configuration
 	rootCmd.PersistentFlags().String("metrics-port", "8080", "Port for Prometheus metrics HTTP server")

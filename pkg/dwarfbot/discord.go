@@ -78,6 +78,16 @@ func (d *DiscordBot) Start() error {
 	return nil
 }
 
+// SendStartupMessage posts a dwarf-inspired greeting to the given channels.
+func (d *DiscordBot) SendStartupMessage(channels []string) {
+	msg := "Ach, I'm awake, I'm awake! Quit yer hammerin'! Dwarfbot, reportin' fer duty!"
+	for _, ch := range channels {
+		if err := d.SendMessage(ch, msg); err != nil {
+			log.Printf("Discord: failed to send startup message to channel %s: %v", ch, err)
+		}
+	}
+}
+
 // Stop cleanly closes the Discord session.
 func (d *DiscordBot) Stop() error {
 	if d.session != nil {

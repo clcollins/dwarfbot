@@ -524,6 +524,20 @@ func TestDiscordBot_BotChannels_Multiple(t *testing.T) {
 	}
 }
 
+// --- SendStartupMessage tests ---
+
+func TestDiscordBot_SendStartupMessage_NilSession(t *testing.T) {
+	bot := &DiscordBot{Name: "testbot"}
+	// Should not panic with nil session; errors are logged, not returned
+	bot.SendStartupMessage([]string{"ch1", "ch2"})
+}
+
+func TestDiscordBot_SendStartupMessage_EmptyChannels(t *testing.T) {
+	bot := &DiscordBot{Name: "testbot"}
+	// Should not panic with empty channel list
+	bot.SendStartupMessage([]string{})
+}
+
 // --- help command via mockPlatform ---
 
 func TestMockPlatform_ParseCommand_Help(t *testing.T) {

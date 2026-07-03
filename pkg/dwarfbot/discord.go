@@ -104,14 +104,15 @@ func (d *DiscordBot) Stop() error {
 // (!dwarfbot command args) formats. Returns ok=false if the message is not
 // a valid bot command.
 func parseDiscordMessage(content string, botUserID string) (cmd string, arguments []string, ok bool) {
-	mentionPrefix := "<@" + botUserID + ">"
-	if strings.HasPrefix(content, mentionPrefix) {
-		rest := strings.TrimSpace(content[len(mentionPrefix):])
-		parts := strings.Fields(rest)
-		if len(parts) == 0 {
-			return "", nil, false
+	for _, prefix := range []string{"<@!" + botUserID + ">", "<@" + botUserID + ">"} {
+		if strings.HasPrefix(content, prefix) {
+			rest := strings.TrimSpace(content[len(prefix):])
+			parts := strings.Fields(rest)
+			if len(parts) == 0 {
+				return "", nil, false
+			}
+			return strings.ToLower(parts[0]), parts[1:], true
 		}
-		return strings.ToLower(parts[0]), parts[1:], true
 	}
 
 	cmdMatches := cmdRegex.FindStringSubmatch(content)

@@ -137,3 +137,7 @@ Paho's `SetAutoReconnect(true)` and the bridge's own `reconnectLoop()` both fire
 ### Bug 7: Viper GetStringSlice does not split env var commas
 
 `viper.GetStringSlice("mqtt_topics")` with env var `DWARFBOT_MQTT_TOPICS=home/#,ai/#,system/#` treated the entire value as one string. Mosquitto rejected the invalid topic filter containing commas, causing immediate EOF disconnection. This is a well-known Viper limitation. **Lesson:** When using Viper with env vars for string slices, add a wrapper that detects single-element slices containing commas and splits them. This affected all four `StringSlice` config keys (twitch channels, discord channels, mqtt topics, mqtt discord channels).
+
+### Bug 8: Discord @mention format includes optional nickname exclamation mark
+
+The @mention feature (PR #20) only matched `<@USER_ID>` but Discord desktop clients send `<@!USER_ID>` (with exclamation mark) for users with nicknames. The `!` prefix is deprecated but still emitted by some clients and slash command inputs. Messages silently failed to match with zero log output, making it look like the bot wasn't receiving them. **Lesson:** When parsing Discord mentions, always handle both `<@ID>` and `<@!ID>` formats. The canonical regex is `<@!?(\d+)>`. Test with both formats in the test table.

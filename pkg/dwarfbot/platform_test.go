@@ -651,6 +651,30 @@ func TestParseDiscordMessage(t *testing.T) {
 			wantArgs: []string{"on", "verbose"},
 			wantOk:   true,
 		},
+		{
+			name:     "nickname mention with command",
+			content:  "<@!123456789> ping",
+			wantCmd:  "ping",
+			wantArgs: nil,
+			wantOk:   true,
+		},
+		{
+			name:     "nickname mention with args",
+			content:  "<@!123456789> mqtt status",
+			wantCmd:  "mqtt",
+			wantArgs: []string{"status"},
+			wantOk:   true,
+		},
+		{
+			name:    "nickname mention no command",
+			content: "<@!123456789>",
+			wantOk:  false,
+		},
+		{
+			name:    "nickname mention wrong user",
+			content: "<@!999999999> ping",
+			wantOk:  false,
+		},
 	}
 
 	for _, tc := range tests {
